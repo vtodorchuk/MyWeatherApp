@@ -9,7 +9,7 @@ import SwiftUI
 
 enum WeatherIcons: String {
     case clearSky = "01d"
-    case fewClounds = "02d"
+    case fewClouds = "02d"
     case scatteredClouds = "03d"
     case brokenClouds = "04d"
     case showerRain = "09d"
@@ -26,7 +26,7 @@ enum WeatherIcons: String {
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.yellow)
                 .shadow(radius: 2)
-        case .fewClounds:
+        case .fewClouds:
             Image(systemName: "cloud.sun.fill")
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(.white, .yellow)

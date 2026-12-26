@@ -5,34 +5,42 @@
 //  Created by Vlady Todorchuk on 19.06.2025.
 //
 
-import Foundation
 import CoreLocation
+import Foundation
+import Observation
 
+@MainActor
 @Observable
-class ForecastViewModel {
-    var networkmanager: NetworkManager
-    
-    init(networkmanager: NetworkManager) {
-        self.networkmanager = networkmanager
+final class ForecastViewModel {
+    private let networkManager: NetworkManager
+
+    var errorMessage: String?
+
+    init(networkManager: NetworkManager) {
+        self.networkManager = networkManager
     }
-    
-    func getCityForecast(lat: CLLocationDegrees, lon: CLLocationDegrees, completion: @escaping (ForecastResponse?) -> Void) async {
+
+    func fetchCityForecast(lat: CLLocationDegrees, lon: CLLocationDegrees) async -> ForecastResponse? {
         do {
-            let result = try await networkmanager.fetchCityForecast(lat: lat, lon: lon)
-            completion(result)
+            errorMessage = nil
+            return try await networkManager.fetchCityForecast(lat: lat, lon: lon)
+        } catch is CancellationError {
+            return nil
         } catch {
-            print("Error fetching city forecast:", error.localizedDescription)
-            completion(nil)
+            errorMessage = error.localizedDescription
+            return nil
         }
     }
-    
-    func getDetailedForecast(lat: CLLocationDegrees, lon: CLLocationDegrees, completion: @escaping (DetailedForecastResponse?) -> Void) async {
+
+    func fetchDetailedForecast(lat: CLLocationDegrees, lon: CLLocationDegrees, days: Int = 16) async -> DetailedForecastResponse? {
         do {
-            let result = try await networkmanager.fetchDetailedForecast(lat: lat, lon: lon, cnt: 16)
-            completion(result)
+            errorMessage = nil
+            return try await networkManager.fetchDetailedForecast(lat: lat, lon: lon, cnt: days)
+        } catch is CancellationError {
+            return nil
         } catch {
-            print("Error fetching detailed forecast:", error.localizedDescription)
-            completion(nil)
+            errorMessage = error.localizedDescription
+            return nil
         }
     }
 }

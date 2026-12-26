@@ -1,5 +1,5 @@
 //
-//  ContentView.swift
+//  CitiesView.swift
 //  WeatherApp
 //
 //  Created by Vlady Todorchuk on 19.06.2025.
@@ -8,44 +8,46 @@
 import SwiftUI
 
 struct CitiesView: View {
-    @Environment(LocationViewModel.self) var locationViewModel
-    @Environment(ForecastViewModel.self) var forecastViewModel
-    @EnvironmentObject var mainRouter: MainRouter
-    
+    @Environment(LocationViewModel.self) private var locationViewModel
+    @Environment(ForecastViewModel.self) private var forecastViewModel
+    @Environment(MainRouter.self) private var mainRouter
+
     var body: some View {
         VStack {
             header()
-            
+
             ScrollView {
-                ForEach(locationViewModel.pinnedCities) { city in
-                    cityDetails(city: city)
-                        .onTapGesture {
+                LazyVStack(spacing: 12) {
+                    ForEach(locationViewModel.pinnedCities) { city in
+                        Button {
                             mainRouter.navigate(to: .forecast(city: city))
+                        } label: {
+                            cityDetails(city: city)
                         }
-                        .task {
-                            await fecthCityForecast(city: city)
+                        .buttonStyle(.plain)
+                        .task(id: city.id) {
+                            await fetchCityForecast(for: city)
                         }
+                    }
                 }
             }
-            .listStyle(.plain)
         }
         .padding()
         .navigationBarBackButtonHidden(true)
         .background(CustomBackground())
     }
-    
-    func fecthCityForecast(city: City) async {
-        if let index = locationViewModel.pinnedCities.firstIndex(of: city) {
-            await forecastViewModel.getCityForecast(lat: city.lat, lon: city.lon) { forecast in
-                if let forecast = forecast {
-                    locationViewModel.pinnedCities[index].forecast = forecast
-                }
-            }
+
+    private func fetchCityForecast(for city: City) async {
+        guard let forecast = await forecastViewModel.fetchCityForecast(lat: city.lat, lon: city.lon) else {
+            return
+        }
+        if let index = locationViewModel.pinnedCities.firstIndex(where: { $0.id == city.id }) {
+            locationViewModel.pinnedCities[index].forecast = forecast
         }
     }
-    
+
     @ViewBuilder
-    func header() -> some View {
+    private func header() -> some View {
         HStack {
             Button {
                 mainRouter.navigate(to: .search)
@@ -53,16 +55,17 @@ struct CitiesView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.black)
             }
-            
+            .accessibilityLabel("Search cities")
+
             Spacer()
             Text("Cities")
                 .font(.headline)
                 .fontWeight(.semibold)
         }
     }
-    
+
     @ViewBuilder
-    func cityDetails(city: City) -> some View {
+    private func cityDetails(city: City) -> some View {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
             .fill(.white)
             .frame(height: 100)
@@ -71,21 +74,20 @@ struct CitiesView: View {
                     VStack(alignment: .leading) {
                         Text(city.name).font(.title)
                         Spacer()
-                        Spacer()
                         if locationViewModel.currentCity == city {
                             Text("My Location").font(.footnote)
                         } else {
-                            Text(city.forecast?.dateTime() ?? .now, format: .dateTime.hour().minute()).font(.headline)
+                            Text(city.forecast?.dateTime() ?? .now, format: .dateTime.hour().minute())
+                                .font(.headline)
                         }
                         Text(city.forecast?.weatherDescription ?? "").font(.footnote)
                     }
                     Spacer()
                     VStack(alignment: .trailing) {
-                        Text(city.forecast?.currentTemp ?? "21")
+                        Text(city.forecast?.currentTemp ?? "--")
                             .font(.title)
                         Spacer()
-                        Spacer()
-                        Text("H: \(city.forecast?.tempMin ?? "21")   L: \(city.forecast?.tempMax ?? "17")")
+                        Text("\(city.forecast?.tempMax ?? "H: --")   \(city.forecast?.tempMin ?? "L: --")")
                             .font(.headline)
                     }
                 }
@@ -97,6 +99,6 @@ struct CitiesView: View {
 #Preview {
     CitiesView()
         .environment(LocationViewModel())
-        .environment(ForecastViewModel(networkmanager: WeatherNetworkManager()))
-        .environmentObject(MainRouter())
+        .environment(ForecastViewModel(networkManager: WeatherNetworkManager()))
+        .environment(MainRouter())
 }

@@ -36,9 +36,9 @@ struct MainForecastView: View {
                         Text(city.forecast?.pressure ?? "- -")
                     }
                     HStack {
-                        Text("See level:").fontWeight(.bold)
+                        Text("Sea level:").fontWeight(.bold)
                         Spacer()
-                        Text(city.forecast?.seeLevel ?? "- -")
+                        Text(city.forecast?.seaLevel ?? "- -")
                     }
                 }
                 .padding()

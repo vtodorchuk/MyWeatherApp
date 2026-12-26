@@ -7,54 +7,73 @@
 
 import Foundation
 import MapKit
+import Observation
 
-class SearchViewModel: NSObject, ObservableObject, MKLocalSearchCompleterDelegate {
-    @Published var searchResults: [City] = []
-    
+@MainActor
+@Observable
+final class SearchViewModel: NSObject, MKLocalSearchCompleterDelegate {
+    var searchResults: [City] = []
+
     private let searchCompleter = MKLocalSearchCompleter()
-    private var searchText: String?
-    
+    private var searchTask: Task<Void, Never>?
+
     override init() {
         super.init()
         searchCompleter.delegate = self
-        searchCompleter.resultTypes = .pointOfInterest
+        searchCompleter.resultTypes = .address
     }
-    
+
     func searchPlaces(_ searchText: String) {
-        guard !searchText.isEmpty else {
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            searchTask?.cancel()
             searchResults = []
             return
         }
-        
-        self.searchText = searchText
-        searchCompleter.queryFragment = searchText
+
+        searchCompleter.queryFragment = trimmed
     }
-    
-    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        Task {
-            var cities: [City] = []
-            
-            for completion in completer.results.prefix(5) {
-                let searchRequest = MKLocalSearch.Request(completion: completion)
-                let search = MKLocalSearch(request: searchRequest)
-                
-                do {
-                    let response = try await search.start()
-                    if let item = response.mapItems.first {
-                        let coordinate = item.placemark.coordinate
-                        let cityName = item.placemark.locality ?? "Unknown City"
-                        let state = item.placemark.country ?? "Unknown State"
-                        
-                        let city = City(name: cityName, state: state, lon: coordinate.longitude, lat: coordinate.latitude)
-                        cities.append(city)
+
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        let completions = Array(completer.results.prefix(5))
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.searchTask?.cancel()
+            self.searchTask = Task {
+                var cities: [City] = []
+
+                for completion in completions {
+                    if Task.isCancelled { return }
+
+                    let searchRequest = MKLocalSearch.Request(completion: completion)
+                    let search = MKLocalSearch(request: searchRequest)
+
+                    do {
+                        let response = try await search.start()
+                        if let item = response.mapItems.first {
+                            let coordinate = item.placemark.coordinate
+                            let cityName = item.placemark.locality ?? completion.title
+                            let country = item.placemark.country ?? ""
+
+                            cities.append(
+                                City(
+                                    name: cityName,
+                                    state: country,
+                                    lon: coordinate.longitude,
+                                    lat: coordinate.latitude
+                                )
+                            )
+                        }
+                    } catch {
+                        continue
                     }
-                } catch {
-                    print("Search error: \(error.localizedDescription)")
+                }
+
+                if !Task.isCancelled {
+                    self.searchResults = cities
                 }
             }
-            
-            self.searchResults = cities
         }
     }
 }
-

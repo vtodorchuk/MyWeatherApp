@@ -77,11 +77,11 @@ struct ForecastResponseTest {
         #expect(forecast.pressure == "1000 hPa")
     }
     
-    @Test func forecastSeeLevelToBeInGoodFormat() async throws {
+    @Test func forecastSeaLevelToBeInGoodFormat() async throws {
         let forecast = MockData.mockForecastResponse(
             main: MockData.mockMain(seaLevel: 1000)
         )
         
-        #expect(forecast.seeLevel == "1000 hPa")
+        #expect(forecast.seaLevel == "1000 hPa")
     }
 }

@@ -5,48 +5,48 @@
 //  Created by Vlady Todorchuk on 19.06.2025.
 //
 
-import Foundation
 import CoreLocation
+import Foundation
 import Observation
 
+@MainActor
 @Observable
-class LocationViewModel: NSObject, CLLocationManagerDelegate {
+final class LocationViewModel: NSObject, CLLocationManagerDelegate {
     var pinnedCities: [City] = []
-    
     var currentUserLocation: CLLocationCoordinate2D?
     var currentCity: City?
-    
-    var isAlertShown: Bool = false
-    var locationAuthorizationStatus: LocationAuthenticationStatus?
-    var locationManager: CLLocationManager?
-    
+
+    var isAlertShown = false
+    var locationAuthorizationStatus: LocationAuthorizationStatus?
+
+    private var locationManager: CLLocationManager?
     private let geocoder = CLGeocoder()
-    
+    private var geocodeTask: Task<Void, Never>?
+
     func checkIfLocationServicesIsEnabled() {
-        if CLLocationManager.locationServicesEnabled() {
-            locationManager = CLLocationManager()
-            locationManager!.delegate = self
-        } else {
-            isAlertShown = true
-            locationAuthorizationStatus = .denied
-        }
-    }
-    
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let manager = CLLocationManager()
+        manager.delegate = self
+        locationManager = manager
         checkLocationAuthorizationStatus()
     }
-    
-    func pinnedCity(city: City) {
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor [weak self] in
+            self?.checkLocationAuthorizationStatus()
+        }
+    }
+
+    func togglePinnedCity(_ city: City) {
         if let index = pinnedCities.firstIndex(where: { $0.id == city.id }) {
             pinnedCities.remove(at: index)
         } else {
             pinnedCities.append(city)
         }
     }
-    
+
     private func checkLocationAuthorizationStatus() {
-        guard let locationManager = locationManager else { return }
-        
+        guard let locationManager else { return }
+
         switch locationManager.authorizationStatus {
         case .notDetermined:
             locationManager.requestWhenInUseAuthorization()
@@ -65,47 +65,44 @@ class LocationViewModel: NSObject, CLLocationManagerDelegate {
             break
         }
     }
-    
+
     private func fetchCity(from location: CLLocation) {
-        geocoder.reverseGeocodeLocation(location) { [weak self] placemarks, error in
-            guard let self = self else { return }
-            
-            if let error = error {
-                print("Reverse geocoding failed: \(error.localizedDescription)")
-                return
-            }
-            
-            if let placemark = placemarks?.first {
-                if let locality = placemark.locality, let state = placemark.country {
-                    self.currentCity = City(name: locality, state: state, lon: location.coordinate.longitude, lat: location.coordinate.latitude)
-                    print("Detected city: \(locality)")
+        geocodeTask?.cancel()
+        geocodeTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let placemarks = try await geocoder.reverseGeocodeLocation(location)
+                guard !Task.isCancelled, let placemark = placemarks.first else { return }
+
+                if let locality = placemark.locality, let country = placemark.country {
+                    currentCity = City(
+                        name: locality,
+                        state: country,
+                        lon: location.coordinate.longitude,
+                        lat: location.coordinate.latitude
+                    )
                 }
-                
-                print("Detected city: Unknown")
+            } catch {
+                // Reverse geocoding can fail offline or when cancelled; keep currentCity unchanged.
             }
         }
     }
 }
 
-enum LocationAuthenticationStatus {
-    case restricted, denied
-    
-    func title() -> String {
+enum LocationAuthorizationStatus {
+    case restricted
+    case denied
+
+    var title: String {
         switch self {
-            
         case .restricted:
-            "Location Services is restricted"
+            "Location Services are restricted"
         case .denied:
-            "Location Services is denied"
+            "Location Services are denied"
         }
     }
-    
-    func message() -> String {
-        switch self {
-        case .restricted:
-            "You can enable location services in Settings"
-        case .denied:
-            "You can enable location services in Settings"
-        }
+
+    var message: String {
+        "You can enable Location Services in Settings."
     }
 }

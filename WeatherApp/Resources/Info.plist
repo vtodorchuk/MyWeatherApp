@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>WEATHER_API_KEY</key>
-	<string>c92b897944bfef89fba1891dd1da1655</string>
+	<string>$(WEATHER_API_KEY)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict/>

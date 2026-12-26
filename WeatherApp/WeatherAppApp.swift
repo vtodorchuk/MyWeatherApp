@@ -10,32 +10,33 @@ import SwiftUI
 @main
 struct WeatherAppApp: App {
     @State private var locationViewModel = LocationViewModel()
-    @State private var forecastViewModel = ForecastViewModel(networkmanager: WeatherNetworkManager())
-    @StateObject private var router = MainRouter()
-    
+    @State private var forecastViewModel = ForecastViewModel(networkManager: WeatherNetworkManager())
+    @State private var router = MainRouter()
+
     var body: some Scene {
         WindowGroup {
             MainView()
-                .onAppear {
+                .task {
                     locationViewModel.checkIfLocationServicesIsEnabled()
                 }
-                .alert(locationViewModel.locationAuthorizationStatus?.title()  ?? "", isPresented: $locationViewModel.isAlertShown) {
-                    Button("Ok", role: .cancel) {}
-                    Button {
-                        if let settingsUrl = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(settingsUrl)
+                .alert(
+                    locationViewModel.locationAuthorizationStatus?.title ?? "",
+                    isPresented: $locationViewModel.isAlertShown
+                ) {
+                    Button("OK", role: .cancel) {}
+                    Button("Open Settings") {
+                        if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(settingsURL)
                         }
                         locationViewModel.locationAuthorizationStatus = nil
                         locationViewModel.isAlertShown = false
-                    } label: {
-                        Text("Open Settings")
                     }
                 } message: {
-                    Text(locationViewModel.locationAuthorizationStatus?.message() ?? "")
+                    Text(locationViewModel.locationAuthorizationStatus?.message ?? "")
                 }
         }
         .environment(locationViewModel)
         .environment(forecastViewModel)
-        .environmentObject(router)
+        .environment(router)
     }
 }

@@ -26,7 +26,7 @@ extension ForecastResponse {
     var pressure: String {
         "\(main.pressure) hPa"
     }
-    var seeLevel: String {
+    var seaLevel: String {
         "\(main.seaLevel ?? 0) hPa"
     }
     

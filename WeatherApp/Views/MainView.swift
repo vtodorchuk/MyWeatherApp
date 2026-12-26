@@ -8,20 +8,23 @@
 import SwiftUI
 
 struct MainView: View {
-    @EnvironmentObject var mainRouter: MainRouter
-    
+    @Environment(MainRouter.self) private var mainRouter
+
     var body: some View {
-        NavigationStack(path: $mainRouter.path) {
-            VStack {
-                CitiesView()
-            }
-            .navigationDestination(for: MainDestination.self) { destination in
-                switch destination {
-                case .cities: CitiesView()
-                case .forecast(let city): ForecastView(city: city)
-                case .search: SearchCityView()
+        @Bindable var router = mainRouter
+
+        NavigationStack(path: $router.path) {
+            CitiesView()
+                .navigationDestination(for: MainDestination.self) { destination in
+                    switch destination {
+                    case .cities:
+                        CitiesView()
+                    case .forecast(let city):
+                        ForecastView(city: city)
+                    case .search:
+                        SearchCityView()
+                    }
                 }
-            }
         }
     }
 }
@@ -29,6 +32,6 @@ struct MainView: View {
 #Preview {
     MainView()
         .environment(LocationViewModel())
-        .environment(ForecastViewModel(networkmanager: WeatherNetworkManager()))
-        .environmentObject(MainRouter())
+        .environment(ForecastViewModel(networkManager: WeatherNetworkManager()))
+        .environment(MainRouter())
 }

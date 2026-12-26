@@ -36,7 +36,7 @@ struct ForecastDayTests {
         #expect(forecastDay.tempMax == "26°C")
     }
     
-    @Test func forecastIconToReturnCorrentIconId() async throws {
+    @Test func forecastIconToReturnCorrectIconId() async throws {
         let forecastDay = MockData.mockForecastDay(
             weather: [MockData.mockWeather()]
         )

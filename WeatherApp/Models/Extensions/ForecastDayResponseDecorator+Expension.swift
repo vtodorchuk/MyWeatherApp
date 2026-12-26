@@ -18,13 +18,7 @@ extension ForecastDay {
         "\(toCelsius(temp.min))°C"
     }
     var icon: String {
-        let defaultVlaue = "01d"
-        
-        guard let icon = weather.first?.icon else {
-            return defaultVlaue
-        }
-        
-        return icon
+        weather.first?.icon ?? "01d"
     }
     
     func toCelsius(_ value: Double) -> Int {

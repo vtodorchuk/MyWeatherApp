@@ -8,18 +8,18 @@
 import SwiftUI
 
 struct SearchCityView: View {
-    @Environment(LocationViewModel.self) var locationViewModel
-    @Environment(ForecastViewModel.self) var forecastViewModel
-    @EnvironmentObject var mainRouter: MainRouter
-    
-    @StateObject private var searchViewModel = SearchViewModel()
-    @State private var searchField: String = ""
-    
+    @Environment(LocationViewModel.self) private var locationViewModel
+    @Environment(ForecastViewModel.self) private var forecastViewModel
+    @Environment(MainRouter.self) private var mainRouter
+
+    @State private var searchViewModel = SearchViewModel()
+    @State private var searchField = ""
+
     var body: some View {
         VStack {
             header()
-            search()
-            
+            searchBar()
+
             ScrollView {
                 LazyVStack {
                     if let city = locationViewModel.currentCity {
@@ -29,12 +29,12 @@ struct SearchCityView: View {
                             homeSuggestion(city: city).padding()
                         }
                     }
-                    
+
                     ForEach(searchViewModel.searchResults) { city in
                         Button {
                             processSearchResult(city: city)
                         } label: {
-                            citiDetails(city: city)
+                            cityDetails(city: city)
                         }
                     }
                 }
@@ -45,9 +45,9 @@ struct SearchCityView: View {
         .navigationBarBackButtonHidden(true)
         .background(CustomBackground())
     }
-    
+
     @ViewBuilder
-    func homeSuggestion(city: City) -> some View {
+    private func homeSuggestion(city: City) -> some View {
         HStack {
             VStack(alignment: .leading) {
                 HStack {
@@ -55,54 +55,52 @@ struct SearchCityView: View {
                     Text("Home").font(.headline)
                 }
                 .fontWeight(.semibold)
-                
+
                 HStack {
                     Text("\(city.name.capitalized),")
                     Text(city.state.capitalized)
                 }
-                
+
                 Divider()
             }
-            
+
             Image(systemName: "chevron.right").foregroundStyle(.black)
         }
         .foregroundStyle(.black)
     }
-    
+
     @ViewBuilder
-    func search() -> some View {
+    private func searchBar() -> some View {
         HStack {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(.white)
-                .frame(height: 30)
+                .frame(height: 36)
                 .overlay {
                     HStack {
                         Image(systemName: "magnifyingglass")
                         TextField("Search City", text: $searchField)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
-                            .onChange(of: searchField) {
-                                searchViewModel.searchPlaces(searchField)
+                            .onChange(of: searchField) { _, newValue in
+                                searchViewModel.searchPlaces(newValue)
                             }
                             .foregroundStyle(.black)
                     }
-                    .padding()
+                    .padding(.horizontal)
                 }
-            
-            if searchField != "" {
-                Button {
+
+            if !searchField.isEmpty {
+                Button("Cancel") {
                     withAnimation {
                         searchField = ""
                     }
-                } label: {
-                    Text("Cancel")
                 }
             }
         }
     }
-    
+
     @ViewBuilder
-    func header() -> some View {
+    private func header() -> some View {
         HStack {
             Button {
                 mainRouter.popBack(count: 1)
@@ -110,17 +108,19 @@ struct SearchCityView: View {
                 Image(systemName: "chevron.backward")
                     .foregroundStyle(.black)
             }
-            .opacity(mainRouter.isPreviousDestination() ? 1 : 0)
-            .disabled(!mainRouter.isPreviousDestination())
+            .accessibilityLabel("Back")
+            .opacity(mainRouter.hasPreviousDestination() ? 1 : 0)
+            .disabled(!mainRouter.hasPreviousDestination())
+
             Spacer()
             Text("Search")
                 .font(.headline)
                 .fontWeight(.semibold)
         }
     }
-    
+
     @ViewBuilder
-    func citiDetails(city: City) -> some View {
+    private func cityDetails(city: City) -> some View {
         VStack(alignment: .leading) {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(city.name.capitalized),").font(.title)
@@ -128,13 +128,13 @@ struct SearchCityView: View {
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(.black)
             }
-            
+
             Divider()
         }
         .foregroundStyle(.black)
     }
-    
-    func processSearchResult(city: City) {
+
+    private func processSearchResult(city: City) {
         mainRouter.navigate(to: .forecast(city: city))
     }
 }
@@ -143,7 +143,7 @@ struct SearchCityView: View {
     NavigationStack {
         SearchCityView()
             .environment(LocationViewModel())
-            .environment(ForecastViewModel(networkmanager: WeatherNetworkManager()))
-            .environmentObject(MainRouter())
+            .environment(ForecastViewModel(networkManager: WeatherNetworkManager()))
+            .environment(MainRouter())
     }
 }

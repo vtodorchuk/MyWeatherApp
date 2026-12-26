@@ -23,7 +23,7 @@ struct MockData {
             feelsLike: feelsLike ?? mockFeelsLike(),
             pressure: pressure ?? 1017,
             humidity: humidity ?? 44,
-            weather: weather ?? [mockWeather()],
+            weather: weather,
             speed: speed ?? 2.7,
             deg: deg ?? 209,
             gust: gust ?? 3.58,

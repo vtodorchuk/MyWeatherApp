@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import SwiftUICore
 
 struct DetailedForecastResponse: Codable, Hashable {
     let city: CityInfo
